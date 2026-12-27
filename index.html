@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeriDoktoru — CSV Röntgeni, Temizleme &amp; Scikit-learn Stüdyosu | ardakaya.tr</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="vd-header">
+    <div class="vd-wrap vd-header-inner">
+      <a class="vd-brand" href="../">
+        <span class="vd-mark">VD</span>
+        <span>ardakaya.tr<strong>/veridoktoru</strong></span>
+      </a>
+      <div class="vd-actions">
+        <button id="vd-undo-btn" class="vd-btn" disabled>↶ Geri Al</button>
+        <button id="vd-export-csv" class="vd-btn primary">⬇ Temiz CSV İndir</button>
+        <a class="vd-btn" href="../#projeler">← Portfolyoya Dön</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="vd-wrap vd-main">
+    <!-- Top Clinical Diagnostic Strip -->
+    <section class="vd-kpis" id="vd-kpis"></section>
+
+    <div class="vd-workspace">
+      <!-- Left Column: Input, Presets & One-Click Cleaning Surgery -->
+      <aside class="vd-col-left">
+        <div class="vd-card">
+          <div class="vd-card-head">
+            <h2>Veri Kaynağı</h2>
+            <span class="vd-tag">CSV / TSV</span>
+          </div>
+
+          <label class="vd-dropzone" id="vd-dropzone">
+            <input id="vd-file-input" type="file" accept=".csv,.tsv,.txt" hidden />
+            <strong>Dosya Bırak veya Seç (.csv)</strong>
+            <span>Tarayıcı içi işlenir — sunucuya yüklenmez</span>
+          </label>
+
+          <div class="vd-presets">
+            <button class="vd-chip active" data-preset="ecommerce">🛒 E-Ticaret</button>
+            <button class="vd-chip" data-preset="student">🎓 Öğrenci</button>
+            <button class="vd-chip" data-preset="clinic">🧬 Diyabet Klinik</button>
+          </div>
+
+          <textarea id="vd-csv-input" class="vd-editor" rows="8" spellcheck="false" aria-label="CSV Verisi"></textarea>
+        </div>
+
+        <div class="vd-card">
+          <div class="vd-card-head">
+            <h2>Tek Tıkla Veri Temizliği</h2>
+            <span class="vd-tag emerald">CERRAHİ</span>
+          </div>
+          <div class="vd-ops-grid">
+            <button id="op-fill-num" class="vd-op-btn"><strong>Sayısalları Medyanla Doldur</strong><span>Boş sayısal hücreleri medyan ile tamamlar</span></button>
+            <button id="op-fill-cat" class="vd-op-btn"><strong>Kategorikleri Modla Doldur</strong><span>Boş metin hücrelerini en sık değerle doldurur</span></button>
+            <button id="op-dedup" class="vd-op-btn"><strong>Tekrar Satırları Sil</strong><span>Birebir kopya kayıtları temizler</span></button>
+            <button id="op-clamp-iqr" class="vd-op-btn"><strong>Aykırı Değerleri Kırp (IQR)</strong><span>1.5×IQR sınır dışındaki uçları dengeler</span></button>
+          </div>
+          <div id="vd-op-log" class="vd-op-log">Hazır — veri kümesi bekleniyor.</div>
+        </div>
+      </aside>
+
+      <!-- Right Column: Visual Charts, Column X-Ray, Live Table & Sklearn Export -->
+      <section class="vd-col-right">
+        <!-- Charts Panel -->
+        <div class="vd-card">
+          <div class="vd-card-head">
+            <div class="vd-tab-bar">
+              <button class="vd-tab active" data-chart="hist">📊 Histogram &amp; IQR Dağılımı</button>
+              <button class="vd-tab" data-chart="corr">🔥 Korelasyon Isı Haritası</button>
+              <button class="vd-tab" data-chart="table">📋 Canlı Tablo Röntgeni</button>
+              <button class="vd-tab" data-chart="code">🐍 Scikit-learn Pipeline</button>
+            </div>
+            <select id="vd-col-select" class="vd-select hidden-on-corr" aria-label="Sütun Seç"></select>
+          </div>
+
+          <div id="panel-hist" class="vd-chart-pane">
+            <canvas id="vd-hist-canvas" width="760" height="300"></canvas>
+            <div id="vd-hist-stats" class="vd-hist-stats"></div>
+          </div>
+
+          <div id="panel-corr" class="vd-chart-pane hidden">
+            <canvas id="vd-corr-canvas" width="760" height="340"></canvas>
+          </div>
+
+          <div id="panel-table" class="vd-chart-pane hidden">
+            <div id="vd-table-wrap" class="vd-table-wrap"></div>
+          </div>
+
+          <div id="panel-code" class="vd-chart-pane hidden">
+            <div class="vd-code-head">
+              <span>Sızıntısız ColumnTransformer + Pipeline</span>
+              <div>
+                <button id="vd-copy-py" class="vd-chip">Kodu Kopyala</button>
+                <button id="vd-dl-py" class="vd-chip">.py İndir</button>
+              </div>
+            </div>
+            <pre id="vd-py-code" class="vd-pre"></pre>
+          </div>
+        </div>
+
+        <!-- Column Diagnostics Strip -->
+        <div class="vd-card">
+          <div class="vd-card-head">
+            <h2>Sütun Teşhis Raporu</h2>
+            <span class="vd-tag" id="vd-col-summary-tag">0 Sütun</span>
+          </div>
+          <div id="vd-cols-grid" class="vd-cols-grid"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
